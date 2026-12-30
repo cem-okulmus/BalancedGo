@@ -7,13 +7,11 @@ import (
 	"math"
 	"math/rand"
 	"sort"
-	"time"
 )
 
 // GetMSCOrder produces the Maximal Cardinality Search Ordering.
 // Implementation is based det-k-decomp of Samer and Gottlob '09
 func GetMSCOrder(edges Edges) Edges {
-	rand.Seed(time.Now().UTC().UnixNano())
 	if edges.Len() <= 1 {
 		return edges
 	}

@@ -10,7 +10,7 @@ Takes as input a hypergraph in [HyperBench format](http://hyperbench.dbai.tuwien
 [HyperBench](http://hyperbench.dbai.tuwien.ac.at/) is a benchmark library, containing over 3000 hypergraphs from CQ and CSP instances, from industry and research. 
 
 ## Installation
-Needs Go >= 1.12, look [here](https://golang.org/dl/) for Linux, MacOS or Windows versions.   
+Needs Go >= 1.20, look [here](https://golang.org/dl/) for Linux, MacOS or Windows versions.   
 Simply run `make`, alternatively on platforms without the make tool, run `go build`
   
 

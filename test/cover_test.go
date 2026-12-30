@@ -26,7 +26,6 @@ func TestCover(t *testing.T) {
 }
 
 func shuffle(input lib.Edges) lib.Edges {
-	rand.Seed(time.Now().UTC().UnixNano())
 	a := make([]lib.Edge, len(input.Slice()))
 	copy(a, input.Slice())
 
