@@ -126,11 +126,6 @@ type twoSlicesEdge struct {
 	otherSlice []int
 }
 
-type twoSlicesBool struct {
-	mainSlice  []bool
-	otherSlice []int
-}
-
 type sortByOtherEdge twoSlicesEdge
 
 func (sbo sortByOtherEdge) Len() int {
@@ -146,33 +141,11 @@ func (sbo sortByOtherEdge) Less(i, j int) bool {
 	return sbo.otherSlice[i] > sbo.otherSlice[j]
 }
 
-type sortByOtherBool twoSlicesBool
-
-func (sbo sortByOtherBool) Len() int {
-	return len(sbo.mainSlice)
-}
-
-func (sbo sortByOtherBool) Swap(i, j int) {
-	sbo.mainSlice[i], sbo.mainSlice[j] = sbo.mainSlice[j], sbo.mainSlice[i]
-	sbo.otherSlice[i], sbo.otherSlice[j] = sbo.otherSlice[j], sbo.otherSlice[i]
-}
-
-func (sbo sortByOtherBool) Less(i, j int) bool {
-	return sbo.otherSlice[i] > sbo.otherSlice[j]
-}
-
 func sortBySliceEdge(a []Edge, b []int) {
 	tmp := make([]int, len(b))
 	copy(tmp, b)
 	two := twoSlicesEdge{mainSlice: a, otherSlice: tmp}
 	sort.Sort(sortByOtherEdge(two))
-}
-
-func sortBySliceBool(a []bool, b []int) {
-	tmp := make([]int, len(b))
-	copy(tmp, b)
-	two := twoSlicesBool{mainSlice: a, otherSlice: tmp}
-	sort.Sort(sortByOtherBool(two))
 }
 
 // PrintVertices will pretty print an int slice using the encodings in the m map

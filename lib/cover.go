@@ -9,14 +9,15 @@ import (
 
 // Cover is used to quickly iterate over all valid hypergraph covers for a subset of vertices
 type Cover struct {
-	k          int          //maximal size of cover
-	covered    map[int]int8 //map if each vertex is covered, and by how many edges
-	uncovered  int          //number of vertices that needs to be covered
-	InComp     []bool       //indicates for each Edge if its in comp. or not
-	inCompSel  int          //number of edges inComp already selected
-	covWeights []int        //summed weights from toCover
-	bound      Edges        //the edges at boundary
-	Subset     []int        //The current selection
+	k          int     //maximal size of cover
+	covered    []int   //for each vertex to be covered, the number of selected edges containing it
+	covers     [][]int //for each Edge, the positions in covered of the vertices it contains
+	uncovered  int     //number of vertices that needs to be covered
+	InComp     []bool  //indicates for each Edge if its in comp. or not
+	inCompSel  int     //number of edges inComp already selected
+	covWeights []int   //summed weights from toCover
+	bound      Edges   //the edges at boundary
+	Subset     []int   //The current selection
 	pos        int
 	HasNext    bool
 	first      bool
@@ -24,35 +25,59 @@ type Cover struct {
 
 //NewCover acts as a constructor for Cover
 func NewCover(K int, vertices []int, bound Edges, compVertices []int) Cover {
-	covered := make(map[int]int8)
-
+	// Vertices are small numbers, so use a slice to look up their role: positive for vertices to be covered
+	// (position in covered, plus one), inside for other vertices of the component, and otherwise zero.
+	const inside = -1
+	size := 0
 	for _, v := range vertices {
-		covered[v] = 0
+		size = max(size, v+1)
+	}
+	for _, v := range compVertices {
+		size = max(size, v+1)
+	}
+	role := make([]int, size)
+	for _, v := range compVertices {
+		role[v] = inside
+	}
+	toBeCovered := 0
+	for _, v := range vertices {
+		if role[v] <= 0 { // skip duplicates
+			toBeCovered++
+			role[v] = toBeCovered
+		}
 	}
 
-	toCover := make([]int, len(bound.Slice()))
-	inComp := make([]bool, len(bound.Slice()))
-
+	toCover := make([]int, bound.Len())
+	total := 0
 	for i, e := range bound.Slice() {
-		sum := 0
 		for _, v := range e.Vertices {
-			_, ok := covered[v]
-			if ok {
-				sum++
-			} else {
-				if mem(compVertices, v) {
-					if !inComp[i] {
-						inComp[i] = true
-					}
-				}
+			if v < size && role[v] > 0 {
+				toCover[i]++
 			}
 		}
-		toCover[i] = sum
+		total += toCover[i]
 	}
 
 	sortBySliceEdge(bound.Slice(), toCover)
-	sortBySliceBool(inComp, toCover)
 	sort.Slice(toCover, func(i, j int) bool { return toCover[i] > toCover[j] })
+
+	covers := make([][]int, bound.Len())
+	inComp := make([]bool, bound.Len())
+	storage := make([]int, 0, total)
+	for i, e := range bound.Slice() {
+		start := len(storage)
+		for _, v := range e.Vertices {
+			if v >= size {
+				continue
+			}
+			if role[v] > 0 {
+				storage = append(storage, role[v]-1)
+			} else if role[v] == inside {
+				inComp[i] = true
+			}
+		}
+		covers[i] = storage[start:]
+	}
 
 	covWeights := make([]int, len(bound.Slice()))
 	sum := 0
@@ -61,7 +86,7 @@ func NewCover(K int, vertices []int, bound Edges, compVertices []int) Cover {
 		covWeights[i] = sum
 	}
 
-	return Cover{k: K, covered: covered, uncovered: len(vertices),
+	return Cover{k: K, covered: make([]int, toBeCovered), covers: covers, uncovered: toBeCovered,
 		InComp: inComp, covWeights: covWeights, bound: bound, pos: 0, HasNext: true, first: true}
 }
 
@@ -109,13 +134,7 @@ func (c *Cover) NextSubset() int {
 		selected := false
 
 		if c.InComp[c.pos] || c.inCompSel > 0 || len(c.Subset) < (c.k-1) {
-			for _, v := range c.bound.Slice()[c.pos].Vertices {
-				_, ok := c.covered[v]
-				if ok {
-					selected = true
-					break
-				}
-			}
+			selected = len(c.covers[c.pos]) > 0
 		}
 
 		//Actually add it to the edge
@@ -125,14 +144,11 @@ func (c *Cover) NextSubset() int {
 				c.inCompSel++
 			}
 
-			for _, v := range c.bound.Slice()[c.pos].Vertices {
-				val, ok := c.covered[v]
-				if ok {
-					if val == 0 {
-						c.uncovered--
-					}
-					c.covered[v]++
+			for _, i := range c.covers[c.pos] {
+				if c.covered[i] == 0 {
+					c.uncovered--
 				}
+				c.covered[i]++
 			}
 
 			if c.uncovered < 0 {
@@ -166,17 +182,10 @@ func (c *Cover) backtrack() bool {
 		log.Panicln("negative inCompSel, you messed something up!")
 	}
 
-	for _, v := range c.bound.Slice()[c.pos].Vertices {
-		val, ok := c.covered[v]
-		if ok {
-			if val == 1 {
-				c.uncovered++
-			}
-			c.covered[v]--
-
-			if c.uncovered < 0 {
-				log.Panicln("negative Uncovered, you messed something up!")
-			}
+	for _, i := range c.covers[c.pos] {
+		c.covered[i]--
+		if c.covered[i] == 0 {
+			c.uncovered++
 		}
 	}
 	return true
