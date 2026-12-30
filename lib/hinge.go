@@ -113,11 +113,20 @@ func (h Hingetree) expandHingeTree(isUsed map[int]bool, parentE int) Hingetree {
 
 		var Vertices = make(map[int]*disjoint.Element)
 		sepEdge := NewEdges([]Edge{*e})
-		hinges, gamma, _ := h.hinge.GetComponents(sepEdge, Vertices)
+		hinges, gamma, covered := h.hinge.GetComponents(sepEdge, Vertices)
 
 		// Skip reordering step if only single component
 		if len(hinges) <= 1 {
 			continue
+		}
+
+		// Edges covered by e are in no component. As they might connect h to its parent or
+		// children, keep them in the first hinge.
+		for _, c := range covered {
+			if c.Name != e.Name {
+				gamma[c.Name] = 0
+				hinges[0].Edges = NewEdges(append(hinges[0].Edges.Slice(), c))
+			}
 		}
 
 		// hinges into Hingetrees, preserving order
