@@ -20,21 +20,41 @@ func GetMSCOrder(edges Edges) Edges {
 	var selected []Edge
 	chosen := make([]bool, edges.Len())
 
-	//randomly select last edge in the ordering
-	i := rand.Intn(edges.Len())
-	chosen[i] = true
-	selected = append(selected, edges.Slice()[i])
+	incident := make(map[int][]int) // the edges containing each vertex
+	for i, e := range edges.Slice() {
+		for _, v := range e.Vertices {
+			incident[v] = append(incident[v], i)
+		}
+	}
+	card := make([]int, edges.Len())     // number of chosen neighbours of each edge
+	lastSeen := make([]int, edges.Len()) // used to count each neighbour only once
 
+	choose := func(i int) {
+		chosen[i] = true
+		selected = append(selected, edges.Slice()[i])
+		for _, v := range edges.Slice()[i].Vertices {
+			for _, j := range incident[v] {
+				if lastSeen[j] != len(selected) {
+					lastSeen[j] = len(selected)
+					card[j]++
+				}
+			}
+		}
+	}
+
+	//randomly select last edge in the ordering
+	choose(rand.Intn(edges.Len()))
+
+	var candidates []int
 	for len(selected) < edges.Len() {
-		var candidates []int
+		candidates = candidates[:0]
 		maxcard := 0
 
 		for current := range edges.Slice() {
-			currentCard := edges.Slice()[current].numNeighboursOrder(edges, chosen)
-			if !chosen[current] && currentCard >= maxcard {
-				if currentCard > maxcard {
-					candidates = []int{}
-					maxcard = currentCard
+			if !chosen[current] && card[current] >= maxcard {
+				if card[current] > maxcard {
+					candidates = candidates[:0]
+					maxcard = card[current]
 				}
 
 				candidates = append(candidates, current)
@@ -42,10 +62,7 @@ func GetMSCOrder(edges Edges) Edges {
 		}
 
 		//randomly select one of the edges with equal connectivity
-		nextInOrder := candidates[rand.Intn(len(candidates))]
-
-		selected = append(selected, edges.Slice()[nextInOrder])
-		chosen[nextInOrder] = true
+		choose(candidates[rand.Intn(len(candidates))])
 	}
 
 	return NewEdges(selected)
