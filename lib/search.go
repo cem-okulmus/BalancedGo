@@ -3,7 +3,6 @@ package lib
 // search.go implements a parallel search over a set of edges with a given predicate to look for
 
 import (
-	"runtime"
 	"sync"
 )
 
@@ -82,21 +81,16 @@ type Predicate interface {
 // is found, or if the entire search space has been exhausted
 func (s *ParallelSearch) FindNext(pred Predicate) {
 	s.Result = []int{} // reset result
-	var numProc int
-	if runtime.GOMAXPROCS(-1) > len(s.Generators) {
-		numProc = len(s.Generators)
-	} else {
-		numProc = runtime.GOMAXPROCS(-1)
-	}
 
 	var wg sync.WaitGroup
-	wg.Add(numProc)
+	wg.Add(len(s.Generators))
 	// SEARCH:
 	found := make(chan []int)
 	done := make(chan struct{}) // closed once a result has been received, to make all other workers quit
 	wait := make(chan bool, 1)  // buffered, as nothing is received from it if a result is found
-	//start workers
-	for i := 0; i < numProc; i++ {
+	// start one worker for each generator, even if there are more of them than CPUs, as each covers its own part of the
+	// search space
+	for i := range s.Generators {
 		go s.worker(i, found, done, &wg, pred)
 	}
 
