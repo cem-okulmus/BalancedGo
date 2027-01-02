@@ -109,22 +109,20 @@ func (s BalSepHybridSeq) findDecomp(currentDepth int, H lib.Graph) lib.Decomp {
 					out = func(i int, comps []lib.Graph, SepSpecial lib.Edges) lib.Decomp {
 
 						// Base case handling
-						comps[i].Special = append(comps[i].Special, SepSpecial)
 
 						//stop if there are at most two special edges left
-						if comps[i].Len() <= 2 {
+						if comps[i].Len() <= 1 {
+							comps[i].Special = append(comps[i].Special, SepSpecial)
 							return baseCaseSmart(s.Graph, comps[i])
-							//outDecomp = append(outDecomp, baseCaseSmart(b.Graph, comps[i], Sp))
-
 						}
 
 						//Early termination
-						if comps[i].Edges.Len() <= s.K && len(comps[i].Special) == 1 {
+						if comps[i].Edges.Len() <= s.K && len(comps[i].Special) == 0 {
+							comps[i].Special = append(comps[i].Special, SepSpecial)
 							return earlyTermination(comps[i])
-							//outDecomp = append(outDecomp, earlyTermination(comps[i], Sp[0]))
-
 						}
 
+						// DetKDecomp gets the separator only as its parent node, not as a special edge that needs covering
 						det := DetKDecomp{K: s.K, Graph: s.Graph, BalFactor: s.BalFactor, SubEdge: true}
 
 						// edgesFromSpecial := EdgesSpecial(Sp)

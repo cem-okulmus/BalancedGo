@@ -23,5 +23,6 @@ Generally, any run will require 1) a valid hypergraph, according to the formats 
 Parts of this project were developed with the assistance of generative AI, namely [Claude Code](https://claude.com/claude-code) by Anthropic. This concerns the following changes, including their tests:
 - the performance improvements to det-k-decomp: computing components, covers and hashes with fewer allocations (`lib/workspace.go`, `lib/cover.go`, `lib/hash.go`, `algorithms/detKDecomp.go`)
 - the faster computation of the maximum cardinality search ordering (`lib/heuristics.go`), and its use by default for `-det`
+- the fix for `-seqBalDet` rejecting graphs that have a decomposition (`algorithms/balsepHybridSeq.go`)
 
 Commits and co-authorship are attributed only to people, who are responsible for the code. The use of AI is documented here instead.
