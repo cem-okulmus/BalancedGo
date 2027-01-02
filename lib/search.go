@@ -81,12 +81,6 @@ type Predicate interface {
 // FindNext starts the search and stops if some separator which satisfies the predicate
 // is found, or if the entire search space has been exhausted
 func (s *ParallelSearch) FindNext(pred Predicate) {
-	defer func() {
-		if r := recover(); r != nil {
-			return
-		}
-	}()
-
 	s.Result = []int{} // reset result
 	var numProc int
 	if runtime.GOMAXPROCS(-1) > len(s.Generators) {
@@ -97,13 +91,13 @@ func (s *ParallelSearch) FindNext(pred Predicate) {
 
 	var wg sync.WaitGroup
 	wg.Add(numProc)
-	finished := false
 	// SEARCH:
 	found := make(chan []int)
-	wait := make(chan bool, 1) // buffered, as nothing is received from it if a result is found
+	done := make(chan struct{}) // closed once a result has been received, to make all other workers quit
+	wait := make(chan bool, 1)  // buffered, as nothing is received from it if a result is found
 	//start workers
 	for i := 0; i < numProc; i++ {
-		go s.worker(i, found, &wg, &finished, pred)
+		go s.worker(i, found, done, &wg, pred)
 	}
 
 	go func() {
@@ -113,7 +107,7 @@ func (s *ParallelSearch) FindNext(pred Predicate) {
 
 	select {
 	case s.Result = <-found:
-		close(found) //to terminate other workers waiting on found
+		close(done)
 		wg.Wait()
 	case <-wait:
 		s.ExhaustedSearch = true
@@ -122,21 +116,20 @@ func (s *ParallelSearch) FindNext(pred Predicate) {
 }
 
 // a worker that actually runs the search within a single goroutine
-func (s ParallelSearch) worker(workernum int, found chan []int, wg *sync.WaitGroup, finished *bool, pred Predicate) {
-	defer func() {
-		if r := recover(); r != nil {
-			// log.Printf("Worker %d 'forced' to quit, reason: %v", workernum, r)
-			return
-		}
-	}()
+func (s ParallelSearch) worker(workernum int, found chan<- []int, done <-chan struct{}, wg *sync.WaitGroup, pred Predicate) {
 	defer wg.Done()
 	sets := NewDisjointSet()
 
 	gen := s.Generators[workernum]
 
 	for gen.HasNext() {
-		if *finished || (s.stop != nil && s.stop()) {
+		select {
+		case <-done:
 			// log.Printf("Worker %d told to quit", workernum)
+			return
+		default:
+		}
+		if s.stop != nil && s.stop() {
 			return
 		}
 		// j := make([]int, len(gen.Combination))
@@ -146,10 +139,13 @@ func (s ParallelSearch) worker(workernum int, found chan []int, wg *sync.WaitGro
 		sep := GetSubset(*s.Edges, j)
 		if pred.Check(s.H, &sep, s.BalFactor, sets) {
 			gen.Found() // cache result
-			found <- j
-			// log.Println("Worker", workernum, "won, found: ", j)
-			gen.Confirm()
-			*finished = true
+			select {
+			case found <- j:
+				// log.Println("Worker", workernum, "won, found: ", j)
+				gen.Confirm()
+			case <-done:
+				// another worker was faster. As j is not confirmed, the next call of FindNext starts with it again
+			}
 			return
 		}
 		gen.Confirm()

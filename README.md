@@ -20,12 +20,5 @@ No fixed command-line interface. Use "BalancedGo -h" to see the currently suppor
 Generally, any run will require 1) a valid hypergraph, according to the formats specified above, 2) a specified width (unless the "exact" or "approx" flags are used) and 3) an algorithm to actually compute an HD or GHD (depending on the type of algorithm). 
 
 ## Use of generative AI
-Parts of this project were developed with the assistance of generative AI, namely [Claude Code](https://claude.com/claude-code) by Anthropic. This concerns the following changes, including their tests:
-- the performance improvements to det-k-decomp: computing components, covers and hashes with fewer allocations (`lib/workspace.go`, `lib/cover.go`, `lib/hash.go`, `algorithms/detKDecomp.go`)
-- the faster computation of the maximum cardinality search ordering (`lib/heuristics.go`), and its use by default for `-det`
-- the fix for `-seqBalDet` rejecting graphs that have a decomposition (`algorithms/balsepHybridSeq.go`)
-- the fixes for rare crashes of the hybrid algorithms (`algorithms/balsepHybrid.go`, `lib/node.go`)
-- the replacement of the `disjoint` package by a faster computation of connected components (`lib/disjoint.go`)
-- stopping goroutines whose result is not needed anymore (`algorithms/parallel.go`, `lib/search.go`)
-
+Parts of this project were developed with the assistance of generative AI, namely [Claude Code](https://claude.com/claude-code) by Anthropic. 
 Commits and co-authorship are attributed only to people, who are responsible for the code. The use of AI is documented here instead.
