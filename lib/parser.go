@@ -23,13 +23,13 @@ var mutex = sync.RWMutex{}
 var encode int // stores the encoding of the highest int used
 
 type parseEdge struct {
-	Name     string   ` @(Number|Ident|String)`
-	Vertices []string `"(" ( @(Number|Ident|String)  ","? )* ")"`
+	Name     string   `parser:"@(Number|Ident|String)"`
+	Vertices []string `parser:"'(' ( @(Number|Ident|String)  ','? )* ')'"`
 }
 
 // ParseGraph contains data used to parse a graph, potentially useful for testing
 type ParseGraph struct {
-	Edges    []parseEdge `( @@ ","?)* (".")?`
+	Edges    []parseEdge `parser:"( @@ ','?)* ('.')?"`
 	Encoding map[string]int
 }
 
@@ -152,18 +152,18 @@ func (p *ParseGraph) GetEdge(input string) Edge {
 // Implement PACE 2019 format
 
 type parseEdgePACE struct {
-	Name     int   ` @Number`
-	Vertices []int ` ( @Number   )* "\n" `
+	Name     int   `parser:"@Number"`
+	Vertices []int `parser:"( @Number   )* '\\n'"`
 }
 
 type parseGraphPACEInfo struct {
-	Vertices int `"p htd" @(Number) `
-	Edges    int `@(Number) "\n"`
+	Vertices int `parser:"'p htd' @(Number)"`
+	Edges    int `parser:"@(Number) '\\n'"`
 }
 
 type parseGraphPACE struct {
-	Info  parseGraphPACEInfo `@@`
-	Edges []parseEdgePACE    `(@@) *`
+	Info  parseGraphPACEInfo `parser:"@@"`
+	Edges []parseEdgePACE    `parser:"(@@) *"`
 	m     map[int]int
 }
 
@@ -352,21 +352,22 @@ type arc struct {
 }
 
 type parseGMLValue struct {
-	FlatVal string       ` @(Ident | Number) | "\"" @(Number | Ident | Punct)* "\""    `
-	List    parseGMLList `| "[" @@ "]"`
+	// \x22 is a double quote: participle cannot parse '"' as a single-quoted literal
+	FlatVal string       `parser:"@(Ident | Number) | '\\x22' @(Number | Ident | Punct)* '\\x22'"`
+	List    parseGMLList `parser:"| '[' @@ ']'"`
 }
 
 type parseGMLListEntry struct {
-	Key   string        ` @(Ident|Number) `
-	Value parseGMLValue ` @@ `
+	Key   string        `parser:"@(Ident|Number)"`
+	Value parseGMLValue `parser:"@@"`
 }
 
 type parseGMLList struct {
-	Entries []parseGMLListEntry `( @@ )*`
+	Entries []parseGMLListEntry `parser:"( @@ )*"`
 }
 
 type parseGML struct {
-	GML parseGMLList `@@`
+	GML parseGMLList `parser:"@@"`
 }
 
 // GetDecompGML can parse an input string in GML format to produce a decomp

@@ -55,18 +55,31 @@ func (h Hingetree) stringIdent(i int) string {
 	var buffer bytes.Buffer
 
 	if reflect.DeepEqual(h.decomp, Decomp{}) {
-		buffer.WriteString("\n" + indent(i) + h.hinge.String() + "\n")
+		buffer.WriteString("\n")
+		buffer.WriteString(indent(i))
+		buffer.WriteString(h.hinge.String())
+		buffer.WriteString("\n")
 	} else {
-		buffer.WriteString("\n" + indent(i) + h.decomp.String() + "\n")
+		buffer.WriteString("\n")
+		buffer.WriteString(indent(i))
+		buffer.WriteString(h.decomp.String())
+		buffer.WriteString("\n")
 	}
 
 	if len(h.children) > 0 {
-		buffer.WriteString(indent(i) + "Children:\n" + indent(i) + "[")
+		buffer.WriteString(indent(i))
+		buffer.WriteString("Children:\n")
+		buffer.WriteString(indent(i))
+		buffer.WriteString("[")
 		for _, c := range h.children {
-			buffer.WriteString("\n" + indent(i+1) + "sepEdge: " + c.e.String())
+			buffer.WriteString("\n")
+			buffer.WriteString(indent(i + 1))
+			buffer.WriteString("sepEdge: ")
+			buffer.WriteString(c.e.String())
 			buffer.WriteString(c.h.stringIdent(i + 1))
 		}
-		buffer.WriteString(indent(i) + "]\n")
+		buffer.WriteString(indent(i))
+		buffer.WriteString("]\n")
 	}
 
 	return buffer.String()

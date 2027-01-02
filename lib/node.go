@@ -47,9 +47,15 @@ func indent(i int) string {
 func (n Node) stringIdent(i int) string {
 	var buffer bytes.Buffer
 
-	buffer.WriteString("\n" + indent(i) + "Bag: {" + n.printBag() + "}")
+	buffer.WriteString("\n")
+	buffer.WriteString(indent(i))
+	buffer.WriteString("Bag: {")
+	buffer.WriteString(n.printBag())
+	buffer.WriteString("}")
 
-	buffer.WriteString("\n" + indent(i) + "Cover: {")
+	buffer.WriteString("\n")
+	buffer.WriteString(indent(i))
+	buffer.WriteString("Cover: {")
 	for i, e := range n.Cover.Slice() {
 		buffer.WriteString(e.String())
 		if i != n.Cover.Len()-1 {
@@ -58,14 +64,23 @@ func (n Node) stringIdent(i int) string {
 	}
 	buffer.WriteString("}\n")
 	if n.Cost != 0 {
-		buffer.WriteString(indent(i) + "Cost: " + fmt.Sprintf("%.2f", n.Cost) + "\n")
+		buffer.WriteString(indent(i))
+		buffer.WriteString("Cost: ")
+		buffer.WriteString(fmt.Sprintf("%.2f", n.Cost))
+		buffer.WriteString("\n")
 	}
 	if len(n.Children) > 0 {
-		buffer.WriteString(indent(i) + "Children: " + strconv.Itoa(len(n.Children)) + "\n" + indent(i) + "[")
+		buffer.WriteString(indent(i))
+		buffer.WriteString("Children: ")
+		buffer.WriteString(strconv.Itoa(len(n.Children)))
+		buffer.WriteString("\n")
+		buffer.WriteString(indent(i))
+		buffer.WriteString("[")
 		for _, c := range n.Children {
 			buffer.WriteString(c.stringIdent(i + 1))
 		}
-		buffer.WriteString(indent(i) + "]\n")
+		buffer.WriteString(indent(i))
+		buffer.WriteString("]\n")
 	}
 
 	return buffer.String()

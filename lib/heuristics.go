@@ -88,13 +88,6 @@ func GetMaxSepOrder(edges Edges) Edges {
 	return edges
 }
 
-func order(a, b int) (int, int) {
-	if a < b {
-		return a, b
-	}
-	return b, a
-}
-
 func isInf(a int) bool {
 	return a == math.MaxInt64
 }
@@ -163,7 +156,7 @@ func getMinDistances(vertices []int, edges Edges) ([][]int, map[int]int) {
 	return output, order
 }
 
-//  weight of each edge = (sum of path disconnected)*SepWeight  +  (sum of each path made longer * diff)
+// weight of each edge = (sum of path disconnected)*SepWeight  +  (sum of each path made longer * diff)
 func diffDistances(old, new [][]int) int {
 	var output int
 

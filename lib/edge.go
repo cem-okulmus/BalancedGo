@@ -176,7 +176,7 @@ func (e Edges) Swap(i, j int) {
 	e.slice[i], e.slice[j] = e.slice[j], e.slice[i]
 }
 
-//lexicographic order on each edge
+// lexicographic order on each edge
 func (e Edges) Less(i, j int) bool {
 	if len(e.slice[i].Vertices) < len(e.slice[j].Vertices) {
 		return true
@@ -195,7 +195,7 @@ func (e Edges) Less(i, j int) bool {
 	return false //edges at i and j identical
 }
 
-//using an algorithm from "SliceTricks" https://github.com/golang/go/wiki/SliceTricks
+// using an algorithm from "SliceTricks" https://github.com/golang/go/wiki/SliceTricks
 func removeDuplicateEdges(elementsSlice []Edge) Edges {
 	if len(elementsSlice) == 0 {
 		return NewEdges([]Edge{})
@@ -293,7 +293,7 @@ func (e *Edges) Vertices() []int {
 	return e.vertices
 }
 
-//Diff computes the set difference of edges based on names
+// Diff computes the set difference of edges based on names
 func (e *Edges) Diff(other Edges) Edges {
 	var output []Edge
 
@@ -318,7 +318,8 @@ func (e Edge) FullStringInt() string {
 	mutex.RLock()
 	defer mutex.RUnlock()
 	if e.Name > 0 {
-		buffer.WriteString("E" + strconv.Itoa(e.Name))
+		buffer.WriteString("E")
+		buffer.WriteString(strconv.Itoa(e.Name))
 	}
 	buffer.WriteString(" (")
 	for i, n := range e.Vertices {

@@ -14,7 +14,7 @@ package lib
 // The binomial coefficient, C(n,k), is the number of unordered combinations of
 // k elements in a set that is n elements big, and is defined as
 //
-//  C(n,k) = n!/((n-k)!k!)
+//	C(n,k) = n!/((n-k)!k!)
 //
 // n and k must be non-negative with n >= k, otherwise binomial will panic.
 // No check is made for overflow.
@@ -34,17 +34,6 @@ func binomial(n, k int) int {
 		b = (n - k + i) * b / i
 	}
 	return b
-}
-
-// extendedBinom extends Binomial by summing over all calls Binomial(n,i), where k >= i >= 1.
-func extendedBinom(n int, k int) int {
-	var output int
-
-	for i := k; i >= 1; i-- {
-		output = output + binomial(n, i)
-	}
-
-	return output
 }
 
 // A CombinationIterator generates combinations iteratively.
@@ -201,7 +190,7 @@ func (c *CombinationIterator) Confirm() {
 	c.Confirmed = true
 }
 
-//SplitCombin generates multiple iterators, splitting the search space into multiple "splits"
+// SplitCombin generates multiple iterators, splitting the search space into multiple "splits"
 func SplitCombin(n int, k int, split int, unextended bool) []Generator {
 	if k > n {
 		k = n
@@ -220,7 +209,7 @@ func SplitCombin(n int, k int, split int, unextended bool) []Generator {
 			break
 		}
 
-		currComb := make([]int, len(tempIter.Combination), len(tempIter.Combination))
+		currComb := make([]int, len(tempIter.Combination))
 
 		copy(currComb, tempIter.Combination)
 		currK := len(currComb)
@@ -249,7 +238,7 @@ func SplitCombin(n int, k int, split int, unextended bool) []Generator {
 	return output
 }
 
-//combinatorialOrder computes the current combinatorial ordering of an iterator
+// combinatorialOrder computes the current combinatorial ordering of an iterator
 func combinatorialOrder(combination []int) int {
 	var output int
 
