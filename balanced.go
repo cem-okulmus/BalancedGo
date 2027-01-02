@@ -157,7 +157,8 @@ func main() {
 	seqBalDetFlag := flagSet.Int("seqBalDet", 0, "Use sequential Hybrid BalSep - DetK algorithm.")
 
 	// heuristic flags
-	heur := "1 ... Vertex Degree Ordering\n\t2 ... Max. Separator Ordering\n\t3 ... MCSO\n\t4 ... Edge Degree Ordering"
+	heur := "1 ... Vertex Degree Ordering\n\t2 ... Max. Separator Ordering\n\t3 ... MCSO\n\t4 ... Edge Degree Ordering" +
+		"\n\t0 ... no ordering, the default for everything except \"det\", which uses 3"
 	useHeuristic := flagSet.Int("heuristic", 0, "turn on to activate edge ordering\n\t"+heur)
 	gyö := flagSet.Bool("g", false, "perform a GYÖ reduct")
 	typeC := flagSet.Bool("t", false, "perform a Type Collapse")
@@ -215,6 +216,15 @@ func main() {
 		})
 
 		return
+	}
+
+	// The performance of DetKDecomp depends a lot on the ordering, so use one unless told otherwise
+	heuristicSet := false
+	flagSet.Visit(func(f *flag.Flag) {
+		heuristicSet = heuristicSet || f.Name == "heuristic"
+	})
+	if *detKFlag && !heuristicSet {
+		*useHeuristic = 3
 	}
 
 	// END Command-Line Argument Parsing

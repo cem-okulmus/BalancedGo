@@ -279,18 +279,6 @@ func (e Edge) areNeighbours(o Edge) bool {
 	return false
 }
 
-func (e Edge) numNeighboursOrder(l Edges, remaining []bool) int {
-	output := 0
-
-	for i := range l.Slice() {
-		if remaining[i] && e.areNeighbours(l.Slice()[i]) {
-			output++
-		}
-	}
-
-	return output
-}
-
 // Vertices produces the union of all vertices from a slice of Edge
 func (e *Edges) Vertices() []int {
 

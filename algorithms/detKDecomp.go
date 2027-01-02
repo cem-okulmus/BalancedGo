@@ -5,7 +5,6 @@ import (
 	"reflect"
 
 	"github.com/cem-okulmus/BalancedGo/lib"
-	"github.com/cem-okulmus/disjoint"
 )
 
 // DetKDecomp computes for a graph and some width K a HD of width K if it exists
@@ -32,7 +31,7 @@ func (d *DetKDecomp) SetWidth(K int) {
 
 func (d *DetKDecomp) findHD(currentGraph lib.Graph) lib.Decomp {
 	d.cache.Init()
-	return d.findDecomp(currentGraph, []int{}, 0)
+	return d.findDecomp(lib.NewWorkspace(d.Graph.Edges), currentGraph, []int{}, 0)
 }
 
 // FindDecomp finds a decomp
@@ -85,14 +84,12 @@ func baseCaseDetK(H lib.Graph) lib.Decomp {
 	return lib.Decomp{Graph: H, Root: lib.Node{Bag: H.Vertices(), Cover: H.Edges, Children: []lib.Node{children}}}
 }
 
-func (d *DetKDecomp) findDecomp(H lib.Graph, oldSep []int, recDepth int) lib.Decomp {
+// findDecomp decomposes H below a node with bag oldSep. The workspace has to be created from the edges of d.Graph, and
+// must not be shared with any search running at the same time.
+func (d *DetKDecomp) findDecomp(workspace *lib.Workspace, H lib.Graph, oldSep []int, recDepth int) lib.Decomp {
 	recDepth = recDepth + 1 // increase the recursive depth
 
-	verticesCurrent := append(H.Vertices())
-	verticesExtended := append(verticesCurrent, oldSep...)
-	conn := lib.Inter(oldSep, verticesCurrent)
-	compVertices := lib.Diff(verticesCurrent, oldSep)
-	bound := lib.FilterVertices(d.Graph.Edges, conn)
+	conn, compVertices, bound := workspace.Split(&H, oldSep)
 
 	// log.Printf("\n\nD Current oldSep: %v, Conn: %v\n", lib.PrintVertices(oldSep), lib.PrintVertices(conn))
 	// log.Printf("D Current SubGraph: %v ( %v hash) \n", H, H.Edges.Hash())
@@ -106,8 +103,6 @@ func (d *DetKDecomp) findDecomp(H lib.Graph, oldSep []int, recDepth int) lib.Dec
 	}
 
 	gen := lib.NewCover(d.K, conn, bound, H.Edges.Vertices())
-
-	var Vertices = make(map[int]*disjoint.Element)
 
 OUTER:
 	for gen.HasNext {
@@ -128,12 +123,17 @@ OUTER:
 		// }
 		// log.Println("Next Cover ", sep)
 
-		addEdges := false
-
 		//check if sep "makes some progress" into separating H
-
-		if len(lib.Inter(sep.Vertices(), compVertices)) == 0 {
-			addEdges = true
+		addEdges := true
+		for _, i := range gen.Subset {
+			if gen.InComp[i] {
+				addEdges = false
+				break
+			}
+		}
+		// InComp doesn't consider vertices that only occur in special edges
+		if addEdges && len(H.Special) > 0 && len(lib.Inter(sep.Vertices(), compVertices)) > 0 {
+			addEdges = false
 		}
 
 		if !addEdges || d.K-sep.Len() > 0 {
@@ -170,7 +170,7 @@ OUTER:
 				for true {
 
 					// log.Println("Sep chosen ", sepActual, " out ", out)
-					comps, _, _ := H.GetComponents(sepActual, Vertices)
+					comps := workspace.Components(&H, sepActual)
 
 					//check cache for previous encounters
 					if d.cache.CheckNegative(sepActual, comps) {
@@ -186,10 +186,10 @@ OUTER:
 					// log.Printf("Comps of Sep: %v, len: %v\n", comps, len(comps))
 
 					var subtrees []lib.Node
-					bag := lib.Inter(sepActual.Vertices(), verticesExtended)
+					bag := workspace.Bag(&H, oldSep, sepActual)
 
 					for i := range comps {
-						decomp := d.findDecomp(comps[i], bag, recDepth)
+						decomp := d.findDecomp(workspace, comps[i], bag, recDepth)
 						if reflect.DeepEqual(decomp, lib.Decomp{}) {
 							if d.counters != nil {
 								d.counters.AddBacktrack(recDepth)
