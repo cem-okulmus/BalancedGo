@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cem-okulmus/BalancedGo/lib"
+	"github.com/cem-okulmus/BalancedGo/v2/lib"
 )
 
 // Test if SplitCombin produces the same search space indepenent of the split size

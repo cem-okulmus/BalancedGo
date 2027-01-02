@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/cem-okulmus/BalancedGo/lib"
+	"github.com/cem-okulmus/BalancedGo/v2/lib"
 )
 
 // TestRerootCached checks that Reroot finds a node no matter which values have been computed and cached for the covers

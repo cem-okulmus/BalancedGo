@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cem-okulmus/BalancedGo/lib"
+	"github.com/cem-okulmus/BalancedGo/v2/lib"
 )
 
 // getSparseGraph produces a random graph that usually has many components relative to a small separator

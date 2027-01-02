@@ -4,7 +4,7 @@ import (
 	"container/heap"
 	"runtime"
 
-	"github.com/cem-okulmus/BalancedGo/lib"
+	"github.com/cem-okulmus/BalancedGo/v2/lib"
 )
 
 // BalSepLocal implements the local Balanced Separator algorithm for computing GHDs.

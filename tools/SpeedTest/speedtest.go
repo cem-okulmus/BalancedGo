@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/cem-okulmus/BalancedGo/lib"
+	"github.com/cem-okulmus/BalancedGo/v2/lib"
 )
 
 func main() {
@@ -60,8 +60,9 @@ func main() {
 		j := gen.GetNext()
 
 		sep := lib.GetSubset(parsedGraph.Edges, j) // check new possible sep
-
-		if check.Check(&parsedGraph, &sep, 2) {
+		sets := lib.NewDisjointSet()
+		
+		if check.Check(&parsedGraph, &sep, 2,sets) {
 			gen.Found() // cache result
 
 			timePassed = time.Now().Sub(startTime)

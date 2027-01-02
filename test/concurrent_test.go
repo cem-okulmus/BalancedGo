@@ -6,8 +6,8 @@ import (
 	"sync"
 	"testing"
 
-	algo "github.com/cem-okulmus/BalancedGo/algorithms"
-	"github.com/cem-okulmus/BalancedGo/lib"
+	algo "github.com/cem-okulmus/BalancedGo/v2/algorithms"
+	"github.com/cem-okulmus/BalancedGo/v2/lib"
 )
 
 // TestDetKConcurrent runs many searches on the same solver at once. They must not affect each other, and so give the

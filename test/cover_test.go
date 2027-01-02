@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cem-okulmus/BalancedGo/lib"
+	"github.com/cem-okulmus/BalancedGo/v2/lib"
 )
 
 //TestCover simply checks if cover can still run to the end, for a random input graph

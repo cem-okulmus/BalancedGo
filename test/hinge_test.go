@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cem-okulmus/BalancedGo/lib"
+	"github.com/cem-okulmus/BalancedGo/v2/lib"
 )
 
 // oneNode puts the entire graph into a single node. This always covers every edge, so joining the

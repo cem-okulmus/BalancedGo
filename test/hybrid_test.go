@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	algo "github.com/cem-okulmus/BalancedGo/algorithms"
-	"github.com/cem-okulmus/BalancedGo/lib"
+	algo "github.com/cem-okulmus/BalancedGo/v2/algorithms"
+	"github.com/cem-okulmus/BalancedGo/v2/lib"
 )
 
 // getCycle produces a cycle with the given number of edges, which has width 2

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	algo "github.com/cem-okulmus/BalancedGo/algorithms"
-	"github.com/cem-okulmus/BalancedGo/lib"
+	algo "github.com/cem-okulmus/BalancedGo/v2/algorithms"
+	"github.com/cem-okulmus/BalancedGo/v2/lib"
 )
 
 // getParallelSolvers returns all algorithms that decompose the components of a separator in parallel

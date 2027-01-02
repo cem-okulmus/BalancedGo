@@ -5,7 +5,7 @@ package tests
 import (
 	"testing"
 
-	"github.com/cem-okulmus/BalancedGo/lib"
+	"github.com/cem-okulmus/BalancedGo/v2/lib"
 )
 
 //TestSubedge creates a random scenario for the SepSub struct and checks if some subedges are being produced

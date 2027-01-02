@@ -3,7 +3,7 @@ package algorithms
 import (
 	"runtime"
 
-	"github.com/cem-okulmus/BalancedGo/lib"
+	"github.com/cem-okulmus/BalancedGo/v2/lib"
 )
 
 // BalSepGlobal implements the global Balanced Separator algorithm.

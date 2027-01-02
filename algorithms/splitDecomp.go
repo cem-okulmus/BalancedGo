@@ -1,7 +1,7 @@
 package algorithms
 
 import (
-	"github.com/cem-okulmus/BalancedGo/lib"
+	"github.com/cem-okulmus/BalancedGo/v2/lib"
 )
 
 // SplitDecomp is a special algorihm that only tries to find a decomposition by splitting the

@@ -4,7 +4,7 @@ import (
 	"log"
 	"reflect"
 
-	"github.com/cem-okulmus/BalancedGo/lib"
+	"github.com/cem-okulmus/BalancedGo/v2/lib"
 )
 
 // DetKDecomp computes for a graph and some width K a HD of width K if it exists

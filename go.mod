@@ -1,4 +1,4 @@
-module github.com/cem-okulmus/BalancedGo
+module github.com/cem-okulmus/BalancedGo/v2
 
 go 1.20
 

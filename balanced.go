@@ -32,8 +32,8 @@ import (
 
 	jsoniter "github.com/json-iterator/go"
 
-	algo "github.com/cem-okulmus/BalancedGo/algorithms"
-	"github.com/cem-okulmus/BalancedGo/lib"
+	algo "github.com/cem-okulmus/BalancedGo/v2/algorithms"
+	"github.com/cem-okulmus/BalancedGo/v2/lib"
 )
 
 // Decomp used to improve readability

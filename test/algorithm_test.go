@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	algo "github.com/cem-okulmus/BalancedGo/algorithms"
-	"github.com/cem-okulmus/BalancedGo/lib"
+	algo "github.com/cem-okulmus/BalancedGo/v2/algorithms"
+	"github.com/cem-okulmus/BalancedGo/v2/lib"
 )
 
 func solve(solver algo.Algorithm, graph lib.Graph, hinget *lib.Hingetree) lib.Decomp {

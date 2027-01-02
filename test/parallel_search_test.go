@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cem-okulmus/BalancedGo/lib"
+	"github.com/cem-okulmus/BalancedGo/v2/lib"
 )
 
 // acceptAll accepts every selection of edges, so that all workers of a search always find something at the same time

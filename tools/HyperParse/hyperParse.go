@@ -9,7 +9,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/cem-okulmus/BalancedGo/lib"
+	"github.com/cem-okulmus/BalancedGo/v2/lib"
 )
 
 // mem checks if an integer b occurs inside a slice as
