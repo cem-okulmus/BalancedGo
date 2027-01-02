@@ -103,6 +103,8 @@ func (b BalSepHybrid) findDecomp(currentDepth int, H lib.Graph) lib.Decomp {
 			// log.Printf("Comps of Sep: %+v\n", comps)
 
 			SepSpecial := lib.NewEdges(balsep.Slice())
+			// balsep can change while the goroutines below are still running, so they must not access it
+			sepVertices := balsep.Vertices()
 
 			ch := make(chan lib.Decomp)
 			var subtrees []lib.Decomp
@@ -135,7 +137,7 @@ func (b BalSepHybrid) findDecomp(currentDepth int, H lib.Graph) lib.Decomp {
 						det := DetKDecomp{K: b.K, Graph: b.Graph, BalFactor: b.BalFactor, SubEdge: true}
 						det.cache.Init()
 
-						result := det.findDecomp(lib.NewWorkspace(b.Graph.Edges), comps[i], balsep.Vertices(), 0)
+						result := det.findDecomp(lib.NewWorkspace(b.Graph.Edges), comps[i], sepVertices, 0)
 						if !reflect.DeepEqual(result, lib.Decomp{}) {
 							result.SkipRerooting = true
 						} else {

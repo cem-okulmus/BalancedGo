@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"fmt"
 	"log"
-	"reflect"
 	"strconv"
 )
 
@@ -90,9 +89,45 @@ func (n Node) String() string {
 	return n.stringIdent(0)
 }
 
+// equal checks if two nodes are the roots of the same labelled tree. Values that are only cached, such as the hash of a
+// cover, are ignored, since they depend on what has been computed so far.
+func (n Node) equal(o Node) bool {
+	if n.Cost != o.Cost || len(n.Children) != len(o.Children) || !equalInts(n.Bag, o.Bag) {
+		return false
+	}
+	if len(n.Cover.slice) != len(o.Cover.slice) {
+		return false
+	}
+	for i, e := range n.Cover.slice {
+		if e.Name != o.Cover.slice[i].Name || !equalInts(e.Vertices, o.Cover.slice[i].Vertices) {
+			return false
+		}
+	}
+	for i := range n.Children {
+		if !n.Children[i].equal(o.Children[i]) {
+			return false
+		}
+	}
+
+	return true
+}
+
+func equalInts(a []int, b []int) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+
+	return true
+}
+
 func (n Node) contains(o Node) bool {
 	// every node contains itself
-	if reflect.DeepEqual(n, o) {
+	if n.equal(o) {
 		return true
 	}
 	// Check recursively if contained in children
@@ -181,7 +216,7 @@ func (n *Node) parent(o Node) Node {
 
 	// Check recursively if contained in children
 	for i := range n.Children {
-		if reflect.DeepEqual(n.Children[i], o) {
+		if n.Children[i].equal(o) {
 			return *n
 		} else if n.Children[i].contains(o) {
 			return n.Children[i].parent(o)
@@ -198,7 +233,7 @@ func (n Node) Reroot(child Node) Node {
 	if !n.contains(child) {
 		log.Panicf("Can't reRoot: no child %+v in node %+v!\n", child, n)
 	}
-	if reflect.DeepEqual(n, child) {
+	if n.equal(child) {
 		return child
 	}
 	p := n.parent(child)
@@ -207,7 +242,7 @@ func (n Node) Reroot(child Node) Node {
 	// remove child from children of parent
 	var newparentchildren []Node
 	for _, c := range p.Children {
-		if reflect.DeepEqual(c, child) {
+		if c.equal(child) {
 			continue
 		}
 		newparentchildren = append(newparentchildren, c)
