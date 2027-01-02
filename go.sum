@@ -1,7 +1,5 @@
 github.com/alecthomas/participle v0.3.0 h1:e8vhrYR1nDjzDxyDwpLO27TWOYWilaT+glkwbPadj50=
 github.com/alecthomas/participle v0.3.0/go.mod h1:SW6HZGeZgSIpcUWX3fXpfZhuaWHnmoD5KCVaqSaNTkk=
-github.com/cem-okulmus/disjoint v1.1.2 h1:1sqm6+PUZ32ZDOSlKf0ouQPfpLFvLKEoQqjVmknI/NQ=
-github.com/cem-okulmus/disjoint v1.1.2/go.mod h1:EvfCBnA21Jt7LcF3pPDUXgKH6VbZx3MTclls/UzuCQU=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=

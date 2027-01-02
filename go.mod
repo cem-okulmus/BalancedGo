@@ -4,7 +4,6 @@ go 1.20
 
 require (
 	github.com/alecthomas/participle v0.3.0
-	github.com/cem-okulmus/disjoint v1.1.2
 	github.com/google/go-cmp v0.3.1
 	github.com/json-iterator/go v1.1.12
 )

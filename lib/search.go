@@ -5,8 +5,6 @@ package lib
 import (
 	"runtime"
 	"sync"
-
-	"github.com/cem-okulmus/disjoint"
 )
 
 // A Search implements a parallel search for separators fulfilling some given predicate
@@ -14,6 +12,13 @@ type Search interface {
 	FindNext(pred Predicate)
 	SearchEnded() bool // return true if every element has been returned once
 	GetResult() []int  // get the last found result
+}
+
+// A StoppableSearch can be told to end early, in case its result isn't needed anymore. Algorithms make use of this if a
+// Search supports it.
+type StoppableSearch interface {
+	Search
+	SetStop(stop func() bool) // stop is called repeatedly, by multiple goroutines. The search ends once it returns true
 }
 
 // A SearchGenerator sets up a Search interface
@@ -37,6 +42,7 @@ type ParallelSearch struct {
 	Result          []int
 	Generators      []Generator
 	ExhaustedSearch bool
+	stop            func() bool
 }
 
 type ParallelSearchGen struct{}
@@ -57,6 +63,11 @@ func (s *ParallelSearch) SearchEnded() bool {
 	return s.ExhaustedSearch
 }
 
+// SetStop sets a function that is called before every check. Once it returns true, the search counts as ended.
+func (s *ParallelSearch) SetStop(stop func() bool) {
+	s.stop = stop
+}
+
 // GetResult returns the last found result
 func (s *ParallelSearch) GetResult() []int {
 	return s.Result
@@ -64,7 +75,7 @@ func (s *ParallelSearch) GetResult() []int {
 
 // A Predicate checks if for some subgraph and a separator, some condition holds
 type Predicate interface {
-	Check(H *Graph, sep *Edges, balancedFactor int, Vertices map[int]*disjoint.Element) bool
+	Check(H *Graph, sep *Edges, balancedFactor int, sets *DisjointSet) bool
 }
 
 // FindNext starts the search and stops if some separator which satisfies the predicate
@@ -89,7 +100,7 @@ func (s *ParallelSearch) FindNext(pred Predicate) {
 	finished := false
 	// SEARCH:
 	found := make(chan []int)
-	wait := make(chan bool)
+	wait := make(chan bool, 1) // buffered, as nothing is received from it if a result is found
 	//start workers
 	for i := 0; i < numProc; i++ {
 		go s.worker(i, found, &wg, &finished, pred)
@@ -119,12 +130,12 @@ func (s ParallelSearch) worker(workernum int, found chan []int, wg *sync.WaitGro
 		}
 	}()
 	defer wg.Done()
-	var Vertices = make(map[int]*disjoint.Element)
+	sets := NewDisjointSet()
 
 	gen := s.Generators[workernum]
 
 	for gen.HasNext() {
-		if *finished {
+		if *finished || (s.stop != nil && s.stop()) {
 			// log.Printf("Worker %d told to quit", workernum)
 			return
 		}
@@ -133,7 +144,7 @@ func (s ParallelSearch) worker(workernum int, found chan []int, wg *sync.WaitGro
 		j := gen.GetNext()
 
 		sep := GetSubset(*s.Edges, j)
-		if pred.Check(s.H, &sep, s.BalFactor, Vertices) {
+		if pred.Check(s.H, &sep, s.BalFactor, sets) {
 			gen.Found() // cache result
 			found <- j
 			// log.Println("Worker", workernum, "won, found: ", j)
@@ -149,17 +160,13 @@ func (s ParallelSearch) worker(workernum int, found chan []int, wg *sync.WaitGro
 type BalancedCheck struct{}
 
 // Check performs the needed computation to ensure whether sep is a Balanced Separator
-func (b BalancedCheck) Check(H *Graph, sep *Edges, balFactor int, Vertices map[int]*disjoint.Element) bool {
+func (b BalancedCheck) Check(H *Graph, sep *Edges, balFactor int, sets *DisjointSet) bool {
 
 	//balancedness condition
-	comps, _, _ := H.GetComponents(*sep, Vertices)
-
 	balancednessLimit := (((H.Len()) * (balFactor - 1)) / balFactor)
 
-	for i := range comps {
-		if comps[i].Len() > balancednessLimit {
-			return false
-		}
+	if !sets.balanced(H, sep, balancednessLimit) {
+		return false
 	}
 
 	// Make sure that "special seps can never be used as separators"
@@ -173,10 +180,10 @@ func (b BalancedCheck) Check(H *Graph, sep *Edges, balFactor int, Vertices map[i
 }
 
 // CheckOut does the same as Check, except it also passes on the components found, if output is true
-func (b BalancedCheck) CheckOut(H *Graph, sep *Edges, balFactor int, Vertices map[int]*disjoint.Element) (bool, []Graph, []Edge) {
+func (b BalancedCheck) CheckOut(H *Graph, sep *Edges, balFactor int, sets *DisjointSet) (bool, []Graph, []Edge) {
 
 	//balancedness condition
-	comps, _, isolated := H.GetComponents(*sep, Vertices)
+	comps, _, isolated := H.GetComponents(*sep, sets)
 
 	balancednessLimit := (((H.Len()) * (balFactor - 1)) / balFactor)
 

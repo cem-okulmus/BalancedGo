@@ -2,11 +2,9 @@ package algorithms
 
 import (
 	"container/heap"
-	"reflect"
 	"runtime"
 
 	"github.com/cem-okulmus/BalancedGo/lib"
-	"github.com/cem-okulmus/disjoint"
 )
 
 // BalSepLocal implements the local Balanced Separator algorithm for computing GHDs.
@@ -30,17 +28,17 @@ func (b *JCostBalSepLocal) SetWidth(K int) {
 }
 
 func (b JCostBalSepLocal) findGHD(K int) lib.Decomp {
-	return b.findDecomp(b.Graph)
+	return b.findDecomp(b.Graph, nil)
 }
 
 // FindDecomp finds a decomp
 func (b JCostBalSepLocal) FindDecomp() lib.Decomp {
-	return b.findDecomp(b.Graph)
+	return b.findDecomp(b.Graph, nil)
 }
 
 // FindDecompGraph finds a decomp, for an explicit graph
 func (b JCostBalSepLocal) FindDecompGraph(G lib.Graph) lib.Decomp {
-	return b.findDecomp(G)
+	return b.findDecomp(G, nil)
 }
 
 // Name returns the name of the algorithm
@@ -159,7 +157,8 @@ func orderSeparators(b JCostBalSepLocal, edges lib.Edges, ps lib.Search, pred li
 	return res
 }
 
-func (b JCostBalSepLocal) findDecomp(H lib.Graph) lib.Decomp {
+// findDecomp decomposes H. The result has no meaning if stop is set before it returns.
+func (b JCostBalSepLocal) findDecomp(H lib.Graph, stop *stopSignal) lib.Decomp {
 	// log.Printf("\n\nCurrent SubGraph: %v\n", H)
 
 	//stop if there are at most two special edges left
@@ -176,8 +175,9 @@ func (b JCostBalSepLocal) findDecomp(H lib.Graph) lib.Decomp {
 	edges := lib.CutEdges(b.Graph.Edges, append(H.Vertices()))
 	generators := lib.SplitCombin(edges.Len(), b.K, runtime.GOMAXPROCS(-1), false)
 	parallelSearch := b.Generator.GetSearch(&H, &edges, b.BalFactor, generators)
+	useStopSignal(parallelSearch, stop)
 	pred := lib.BalancedCheck{}
-	var Vertices = make(map[int]*disjoint.Element)
+	sets := lib.NewDisjointSet()
 	// parallelSearch.FindNext(pred) // initial Search
 
 	var cache map[uint32]struct{}
@@ -198,58 +198,51 @@ func (b JCostBalSepLocal) findDecomp(H lib.Graph) lib.Decomp {
 
 	INNER:
 		for !exhaustedSubedges {
-			comps, _, _ := H.GetComponents(balsep, Vertices)
+			comps, _, _ := H.GetComponents(balsep, sets)
 
 			// log.Printf("Comps of Sep: %v for H %v \n", comps, H)
 
 			SepSpecial := lib.NewEdges(balsep.Slice())
 
-			ch := make(chan lib.Decomp)
-			var subtrees []lib.Decomp
-
-			for i := range comps {
-				go func(i int, comps []lib.Graph, SepSpecial lib.Edges) {
-					comps[i].Special = append(comps[i].Special, SepSpecial)
-					ch <- b.findDecomp(comps[i])
-				}(i, comps, SepSpecial)
-			}
-
-			for i := 0; i < len(comps); i++ {
-				decomp := <-ch
-				if reflect.DeepEqual(decomp, lib.Decomp{}) {
-					subtrees = []lib.Decomp{}
-					if sepSub == nil {
-						sepSub = lib.GetSepSub(b.Graph.Edges, balsep, b.K)
-					}
-					nextBalsepFound := false
-				thisLoop:
-					for !nextBalsepFound {
-						if sepSub.HasNext() {
-							balsep = sepSub.GetCurrent()
-							if len(balsep.Vertices()) == 0 {
-								continue thisLoop
-							}
-							_, ok := cache[lib.IntHash(balsep.Vertices())]
-							if ok { //skip since already seen
-								continue thisLoop
-							}
-							if pred.Check(&H, &balsep, b.BalFactor, Vertices) {
-								cache[lib.IntHash(balsep.Vertices())] = lib.Empty
-								nextBalsepFound = true
-							}
-						} else {
-							// log.Printf("No SubSep found for %v with Sp %v  \n", Graph{Edges: balsepOrig}, Sp)
-							exhaustedSubedges = true
-							continue INNER
-						}
-					}
-					// log.Println("Sub Sep chosen: ", balsep, "Vertices: ", PrintVertices(balsep.Vertices()), " of ",
-					// 	balsepOrig, " , ", Sp)
-					continue INNER
+			subtrees, ok := decomposeAll(comps, stop, func(comp lib.Graph, stop *stopSignal) lib.Decomp {
+				comp.Special = append(comp.Special, SepSpecial)
+				return b.findDecomp(comp, stop)
+			})
+			if !ok {
+				if stop.isSet() {
+					return lib.Decomp{}
 				}
-
-				// log.Printf("Produced Decomp: %+v\n", decomp)
-				subtrees = append(subtrees, decomp)
+				if sepSub == nil {
+					sepSub = lib.GetSepSub(b.Graph.Edges, balsep, b.K)
+				}
+				nextBalsepFound := false
+			thisLoop:
+				for !nextBalsepFound {
+					if stop.isSet() {
+						return lib.Decomp{}
+					}
+					if sepSub.HasNext() {
+						balsep = sepSub.GetCurrent()
+						if len(balsep.Vertices()) == 0 {
+							continue thisLoop
+						}
+						_, seen := cache[lib.IntHash(balsep.Vertices())]
+						if seen { //skip since already seen
+							continue thisLoop
+						}
+						if pred.Check(&H, &balsep, b.BalFactor, sets) {
+							cache[lib.IntHash(balsep.Vertices())] = lib.Empty
+							nextBalsepFound = true
+						}
+					} else {
+						// log.Printf("No SubSep found for %v with Sp %v  \n", Graph{Edges: balsepOrig}, Sp)
+						exhaustedSubedges = true
+						continue INNER
+					}
+				}
+				// log.Println("Sub Sep chosen: ", balsep, "Vertices: ", PrintVertices(balsep.Vertices()), " of ",
+				// 	balsepOrig, " , ", Sp)
+				continue INNER
 			}
 
 			return rerootingCosts(H, balsep, subtrees, sep.Cost)

@@ -15,6 +15,7 @@ type DetKDecomp struct {
 	SubEdge   bool
 	cache     lib.Cache
 	counters  *Counters
+	stop      *stopSignal // used to end a search early, nil if not needed
 }
 
 // SetGenerator defines the type of Search to use
@@ -106,6 +107,9 @@ func (d *DetKDecomp) findDecomp(workspace *lib.Workspace, H lib.Graph, oldSep []
 
 OUTER:
 	for gen.HasNext {
+		if d.stop.isSet() {
+			return lib.Decomp{}
+		}
 		out := gen.NextSubset()
 
 		if out == -1 {
@@ -168,6 +172,9 @@ OUTER:
 
 			subEdges:
 				for true {
+					if d.stop.isSet() { // the result and the cache are not used in this case
+						return lib.Decomp{}
+					}
 
 					// log.Println("Sep chosen ", sepActual, " out ", out)
 					comps := workspace.Components(&H, sepActual)

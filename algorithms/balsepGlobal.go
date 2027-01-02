@@ -1,11 +1,9 @@
 package algorithms
 
 import (
-	"reflect"
 	"runtime"
 
 	"github.com/cem-okulmus/BalancedGo/lib"
-	"github.com/cem-okulmus/disjoint"
 )
 
 // BalSepGlobal implements the global Balanced Separator algorithm.
@@ -28,17 +26,17 @@ func (b *BalSepGlobal) SetWidth(K int) {
 }
 
 func (b BalSepGlobal) findGHD() lib.Decomp {
-	return b.findDecomp(b.Graph)
+	return b.findDecomp(b.Graph, nil)
 }
 
 // FindDecomp finds a decomp
 func (b BalSepGlobal) FindDecomp() lib.Decomp {
-	return b.findDecomp(b.Graph)
+	return b.findDecomp(b.Graph, nil)
 }
 
 // FindDecompGraph finds a decomp, for an explicit lib.Graph
 func (b BalSepGlobal) FindDecompGraph(G lib.Graph) lib.Decomp {
-	return b.findDecomp(G)
+	return b.findDecomp(G, nil)
 }
 
 // Name returns the name of the algorithm
@@ -106,7 +104,8 @@ func rerooting(H lib.Graph, balsep lib.Edges, subtrees []lib.Decomp) lib.Decomp 
 	return lib.Decomp{Graph: H, Root: output}
 }
 
-func (b BalSepGlobal) findDecomp(H lib.Graph) lib.Decomp {
+// findDecomp decomposes H. The result has no meaning if stop is set before it returns.
+func (b BalSepGlobal) findDecomp(H lib.Graph, stop *stopSignal) lib.Decomp {
 	// log.Printf("Current SubGraph: %+v\n", H)
 
 	//stop if there are at most two special edges left
@@ -124,45 +123,32 @@ func (b BalSepGlobal) findDecomp(H lib.Graph) lib.Decomp {
 	edges := lib.FilterVerticesStrict(b.Graph.Edges, append(H.Vertices()))
 	generators := lib.SplitCombin(edges.Len(), b.K, runtime.GOMAXPROCS(-1), false)
 	parallelSearch := b.Generator.GetSearch(&H, &edges, b.BalFactor, generators)
+	useStopSignal(parallelSearch, stop)
 	pred := lib.BalancedCheck{}
-	var Vertices = make(map[int]*disjoint.Element)
+	sets := lib.NewDisjointSet()
 	parallelSearch.FindNext(pred) // initial Search
 
-OUTER:
 	for ; !parallelSearch.SearchEnded(); parallelSearch.FindNext(pred) {
 		balsep = lib.GetSubset(edges, parallelSearch.GetResult())
 
 		// log.Printf("Balanced Sep chosen: %+v\n", Graph{Edges: balsep})
 
-		comps, _, _ := H.GetComponents(balsep, Vertices)
+		comps, _, _ := H.GetComponents(balsep, sets)
 
 		// log.Printf("Comps of Sep: %+v\n", comps)
 
 		SepSpecial := lib.NewEdges(balsep.Slice())
 
-		var subtrees []lib.Decomp
-		ch := make(chan lib.Decomp)
-
-		for i := range comps {
-			go func(i int, comps []lib.Graph, SepSpecial lib.Edges) {
-				comps[i].Special = append(comps[i].Special, SepSpecial)
-				ch <- b.findDecomp(comps[i])
-			}(i, comps, SepSpecial)
-		}
-
-		for i := 0; i < len(comps); i++ {
-			decomp := <-ch
-			if reflect.DeepEqual(decomp, lib.Decomp{}) {
-				// log.Printf("REJECTING %v: couldn't decompose %v with SP %v \n", Graph{Edges: balsep}, comps[i],
-				//  append(compsSp[i], SepSpecial))
-				subtrees = []lib.Decomp{}
-				//log.Printf("\n\nCurrent SubGraph: %v\n", H)
-				//log.Printf("Current Special Edges: %v\n\n", Sp)
-				continue OUTER
+		subtrees, ok := decomposeAll(comps, stop, func(comp lib.Graph, stop *stopSignal) lib.Decomp {
+			comp.Special = append(comp.Special, SepSpecial)
+			return b.findDecomp(comp, stop)
+		})
+		if !ok {
+			// log.Printf("REJECTING %v: couldn't decompose a component of H %v \n", Graph{Edges: balsep}, H)
+			if stop.isSet() {
+				return lib.Decomp{}
 			}
-			// log.Printf("Produced Decomp: %+v\n", decomp)
-
-			subtrees = append(subtrees, decomp)
+			continue
 		}
 
 		return rerooting(H, balsep, subtrees)

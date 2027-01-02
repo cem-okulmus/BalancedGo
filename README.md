@@ -25,5 +25,7 @@ Parts of this project were developed with the assistance of generative AI, namel
 - the faster computation of the maximum cardinality search ordering (`lib/heuristics.go`), and its use by default for `-det`
 - the fix for `-seqBalDet` rejecting graphs that have a decomposition (`algorithms/balsepHybridSeq.go`)
 - the fixes for rare crashes of the hybrid algorithms (`algorithms/balsepHybrid.go`, `lib/node.go`)
+- the replacement of the `disjoint` package by a faster computation of connected components (`lib/disjoint.go`)
+- stopping goroutines whose result is not needed anymore (`algorithms/parallel.go`, `lib/search.go`)
 
 Commits and co-authorship are attributed only to people, who are responsible for the code. The use of AI is documented here instead.

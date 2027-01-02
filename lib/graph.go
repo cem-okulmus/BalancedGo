@@ -3,7 +3,6 @@ package lib
 import (
 	"bytes"
 
-	"github.com/cem-okulmus/disjoint"
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 )
@@ -13,23 +12,6 @@ type Graph struct {
 	Edges    Edges
 	Special  []Edges
 	vertices []int
-}
-
-//  A DSD (short for Disjoint-Set-Datastructure) collects the information on the connected components of a graph
-// relative to seperator
-type DSD struct {
-	Graph       *Graph
-	SepVertices map[int]bool //cached vertices of the seperator
-	Vertices    map[int]*disjoint.Element
-	Comps       map[*disjoint.Element][]Edge
-	CompsSp     map[*disjoint.Element][]Edges
-}
-
-// AddSepVertices adds new map bindings to SepVertices
-func (d *DSD) AddSepVertices(e Edge) {
-	for _, v := range e.Vertices {
-		d.SepVertices[v] = true
-	}
 }
 
 func (g Graph) String() string {
@@ -99,167 +81,23 @@ func (g Graph) GetSubset(s []int) Edges {
 	return GetSubset(g.Edges, s)
 }
 
-// GetComponents uses Disjoint Set data structure to compute connected components
-func (g Graph) GetComponents(sep Edges, vertices map[int]*disjoint.Element) ([]Graph, map[int]int, []Edge) {
-	var outputG []Graph
-
-	// var vertices = make(map[int]*disjoint.Element, len(g.Vertices()))
-	var comps = make(map[*disjoint.Element][]Edge)
-	var compsSp = make(map[*disjoint.Element][]Edges)
-
-	balsepVert := sep.Vertices()
-	// var balSepCache
-
-	balSepCache := make([]bool, encode)
-	for _, v := range balsepVert {
-		balSepCache[v-1] = true
-	}
-
-	//  Set up the disjoint sets for each node
-	for _, i := range g.Vertices() {
-		if e, ok := vertices[i]; ok {
-			e.Reset()
-		} else {
-			vertices[i] = disjoint.NewElement()
-		}
-	}
-
-	// Merge together the connected components
-	for k := range g.Edges.Slice() {
-		for i := 0; i < len(g.Edges.Slice()[k].Vertices); i++ {
-			if balSepCache[g.Edges.Slice()[k].Vertices[i]-1] {
-				continue
-			}
-			for j := i + 1; j < len(g.Edges.Slice()[k].Vertices); j++ {
-				if balSepCache[g.Edges.Slice()[k].Vertices[j]-1] {
-					continue
-				}
-
-				disjoint.Union(vertices[g.Edges.Slice()[k].Vertices[i]], vertices[g.Edges.Slice()[k].Vertices[j]])
-				i = j - 1
-				break
-			}
-		}
-	}
-
-	for k := range g.Special {
-		for i := 0; i < len(g.Special[k].Vertices())-1; i++ {
-			if balSepCache[g.Special[k].Vertices()[i]-1] {
-				continue
-			}
-			for j := i + 1; j < len(g.Special[k].Vertices()); j++ {
-				if balSepCache[g.Special[k].Vertices()[j]-1] {
-					continue
-				}
-				disjoint.Union(vertices[g.Special[k].Vertices()[i]], vertices[g.Special[k].Vertices()[j]])
-				i = j - 1
-				break
-			}
-		}
-	}
+// GetComponents computes the connected components of g relative to sep, ordered by their first edge. It also returns a map
+// from the name of each edge to the position of its component, and the edges that are fully covered by sep and thus occur
+// in no component. The given DisjointSet can be reused, but not by multiple goroutines at once.
+func (g Graph) GetComponents(sep Edges, sets *DisjointSet) ([]Graph, map[int]int, []Edge) {
+	output := sets.components(&g, &sep)
 
 	var isolatedEdges []Edge
-
-	//sort each edge and special edge to a corresponding component
-	for i := range g.Edges.Slice() {
-		var vertexRep int
-		found := false
-		for _, v := range g.Edges.Slice()[i].Vertices {
-			if balSepCache[v-1] {
-				continue
-			}
-			vertexRep = v
-			found = true
-			break
-		}
-		if !found {
-			isolatedEdges = append(isolatedEdges, g.Edges.Slice()[i])
-			continue
-		}
-
-		slice, ok := comps[vertices[vertexRep].Find()]
-		if !ok {
-			newslice := make([]Edge, 0, g.Edges.Len())
-			comps[vertices[vertexRep].Find()] = newslice
-			slice = newslice
-		}
-
-		comps[vertices[vertexRep].Find()] = append(slice, g.Edges.Slice()[i])
-	}
-
-	var isolatedSp []Edges
-	for i := range g.Special {
-		var vertexRep int
-		found := false
-		for _, v := range g.Special[i].Vertices() {
-			if balSepCache[v-1] {
-				continue
-			}
-			vertexRep = v
-			found = true
-			break
-		}
-		if !found {
-			isolatedSp = append(isolatedSp, g.Special[i])
-			continue
-		}
-
-		slice, ok := compsSp[vertices[vertexRep].Find()]
-		if !ok {
-			newslice := make([]Edges, 0, len(g.Special))
-			compsSp[vertices[vertexRep].Find()] = newslice
-			slice = newslice
-		}
-
-		compsSp[vertices[vertexRep].Find()] = append(slice, g.Special[i])
-	}
-
-	edgeToComp := make(map[int]int)
-
-	// Store the components as graphs
-	for k := range comps {
-		slice := comps[k]
-		for i := range slice {
-			edgeToComp[slice[i].Name] = len(outputG)
-		}
-		g := Graph{Edges: NewEdges(slice), Special: compsSp[k]}
-		outputG = append(outputG, g)
-	}
-
-	for k := range compsSp {
-		_, ok := comps[k]
-		if ok {
-			continue
-		}
-		g := Graph{Edges: NewEdges([]Edge{}), Special: compsSp[k]}
-		outputG = append(outputG, g)
-	}
-
-	for i := range isolatedSp {
-		g := Graph{Edges: NewEdges([]Edge{}), Special: []Edges{isolatedSp[i]}}
-		outputG = append(outputG, g)
-	}
-
-	return outputG, edgeToComp, isolatedEdges
-}
-
-func (d *DSD) Update(e Edge) {
-
-	for i := 0; i < len(e.Vertices); i++ {
-		if d.SepVertices[e.Vertices[i]] {
-			continue
-		}
-		for j := i + 1; j < len(e.Vertices); j++ {
-			if d.SepVertices[e.Vertices[j]] {
-				continue
-			}
-
-			disjoint.Union(d.Vertices[e.Vertices[i]], d.Vertices[e.Vertices[j]])
-			// j = i-1
-			break
+	edgeToComp := make(map[int]int, g.Edges.Len())
+	for i, e := range g.Edges.Slice() {
+		if c := sets.edgeComp[i]; c != -1 {
+			edgeToComp[e.Name] = c
+		} else {
+			isolatedEdges = append(isolatedEdges, e)
 		}
 	}
 
+	return output, edgeToComp, isolatedEdges
 }
 
 // FilterVertices filters an Edges slice for a given set of vertices.

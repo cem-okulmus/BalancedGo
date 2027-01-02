@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/cem-okulmus/BalancedGo/lib"
-	"github.com/cem-okulmus/disjoint"
 )
 
 // getSparseGraph produces a random graph that usually has many components relative to a small separator
@@ -64,7 +63,7 @@ func describe(comps []lib.Graph) []string {
 	return output
 }
 
-// TestWorkspace makes sure that a Workspace, used many times, gives the same results as the general functions,
+// TestWorkspace makes sure that a Workspace, used many times, gives the same results as simpler functions,
 // also for graphs with special edges.
 func TestWorkspace(t *testing.T) {
 	r := rand.New(rand.NewSource(1))
@@ -78,7 +77,7 @@ func TestWorkspace(t *testing.T) {
 			plain := lib.Graph{Edges: sub.Edges, Special: sub.Special} // nothing computed yet
 
 			comps := workspace.Components(&sub, sep)
-			expected, _, _ := plain.GetComponents(sep, make(map[int]*disjoint.Element))
+			expected, _ := naiveComponents(plain, sep)
 			if !reflect.DeepEqual(describe(comps), describe(expected)) {
 				t.Fatalf("components of %v without %v:\n%v\nexpected:\n%v", plain, sep, comps, expected)
 			}
